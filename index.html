@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>lockin</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'><rect width='28' height='20' rx='5' fill='%23f00'/><path d='M11 5.5v9l8-4.5z' fill='%23fff'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Fira+Code:wght@300;400;500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="graph.css">
+</head>
+<body>
+
+  <header id="topbar">
+    <div class="tb-left">
+      <button id="menu-btn" class="tb-icon" title="Toggle sidebar">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+      </button>
+      <div id="brand">
+        <svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5" fill="#f00"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>
+        <span>lockin</span>
+      </div>
+    </div>
+    <div class="tb-center">
+      <form id="search-form">
+        <input id="search" type="search" placeholder="Search" autocomplete="off" spellcheck="false">
+        <button type="submit" class="search-btn" title="Search">
+          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="tb-right">
+      <div id="sync-chip" class="hidden">Syncing…</div>
+      <button id="sync-btn" class="tb-icon" title="Sync now">
+        <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      </button>
+      <button id="graph-btn" class="tb-icon" title="Graph view">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2.3"/><circle cx="4.6" cy="19" r="2.3"/><circle cx="19.4" cy="19" r="2.3"/><path d="M10.9 6.9 6 16.7M13.1 6.9 18 16.7M7.2 19h9.6"/></svg>
+      </button>
+      <button id="settings-btn" class="tb-icon" title="Settings">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.3-.07.63-.07.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.42.34.68.24l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54a7.3 7.3 0 0 0 1.62-.94l2.39.96c.26.1.54 0 .68-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></svg>
+        <span id="attention-dot" class="hidden"></span>
+      </button>
+    </div>
+  </header>
+
+  <div id="banner" class="hidden">
+    <span id="banner-text"></span>
+    <button id="banner-close" title="Dismiss">&times;</button>
+  </div>
+
+  <div id="chipbar">
+    <button class="chip" data-sort="newest">Newest</button>
+    <button class="chip" data-sort="oldest">Oldest</button>
+    <button class="chip" data-sort="shuffle">Shuffle</button>
+    <button class="chip" data-sort="channel">By channel</button>
+    <span id="count"></span>
+  </div>
+
+  <div id="layout">
+    <nav id="sidebar">
+      <div id="channel-list"></div>
+      <button id="add-channel-side" class="side-item add">
+        <span class="avatar-fallback plus">+</span>
+        <span class="side-name">Add channel</span>
+      </button>
+    </nav>
+    <main id="main">
+      <div id="grid"></div>
+      <div id="empty" class="hidden"></div>
+      <div id="sentinel"></div>
+    </main>
+  </div>
+
+  <div id="toast" class="hidden">
+    <span id="toast-text"></span>
+    <button id="toast-action"></button>
+  </div>
+
+  <!-- First-run setup (no API key yet) -->
+  <div id="setup" class="screen hidden">
+    <div class="panel">
+      <h1 class="wordmark">lockin</h1>
+      <div class="row">
+        <button id="setup-connect">Have a data.json / .env already? Connect the folder</button>
+      </div>
+      <p>This feed is built from the complete upload catalogs of your whitelisted channels — no Shorts, no livestreams, no recommendations. It needs a free YouTube Data API key (takes ~3 minutes, no billing required):</p>
+      <ol>
+        <li>Open <b>console.cloud.google.com</b> and sign in.</li>
+        <li>Create a project (or pick any existing one).</li>
+        <li>Search for <b>"YouTube Data API v3"</b> → Enable.</li>
+        <li>Go to <b>APIs &amp; Services → Credentials → + Create credentials → API key</b>.</li>
+        <li>Copy the key and paste it below. (If you restrict the key, restrict by <i>API</i> — "YouTube Data API v3".)</li>
+      </ol>
+      <div class="row">
+        <input id="setup-key" type="text" placeholder="Paste API key (starts with AIza…)" autocomplete="off" spellcheck="false">
+        <button id="setup-save" class="primary">Save &amp; build feed</button>
+      </div>
+      <p id="setup-error" class="error hidden"></p>
+      <p class="hint">The key is stored locally in this browser and only ever sent to googleapis.com. First sync fetches every channel's full back-catalog (~1–3 minutes, roughly 300–600 of your 10,000 free daily quota units).</p>
+    </div>
+  </div>
+
+  <!-- Full-screen progress for cold sync / force resync -->
+  <div id="overlay" class="screen hidden">
+    <div class="panel">
+      <h2 id="overlay-title">Building your feed</h2>
+      <div id="overlay-phase" class="muted">Starting…</div>
+      <div class="bar"><div id="overlay-bar"></div></div>
+      <div id="overlay-log"></div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings-modal" class="screen hidden">
+    <div class="panel wide">
+      <div class="modal-head">
+        <h2>Settings</h2>
+        <button id="settings-close" class="tb-icon" title="Close">&times;</button>
+      </div>
+
+      <section>
+        <h3>Add a channel</h3>
+        <div class="row">
+          <input id="add-input" placeholder="@handle, channel URL, UC… ID, or channel name" autocomplete="off" spellcheck="false">
+          <button id="add-btn" class="primary">Add</button>
+        </div>
+        <p id="add-status" class="hint"></p>
+      </section>
+
+      <section>
+        <h3>API key</h3>
+        <div class="row">
+          <input id="api-key" type="password" placeholder="YouTube Data API v3 key" autocomplete="off" spellcheck="false">
+          <button id="save-key">Save</button>
+        </div>
+        <p id="key-status" class="hint"></p>
+      </section>
+
+      <section>
+        <h3>Behavior</h3>
+        <label class="toggle">
+          <input type="checkbox" id="opt-enrich">
+          <span>Fetch video durations &amp; view counts (extra API quota; fills in badges on cards)</span>
+        </label>
+      </section>
+
+      <section>
+        <h3>Sync</h3>
+        <div class="row">
+          <button id="sync-now">Sync now</button>
+          <button id="force-resync" class="danger">Force full resync</button>
+        </div>
+        <p id="sync-meta" class="hint"></p>
+      </section>
+
+      <section>
+        <h3>Storage</h3>
+        <div class="row">
+          <button id="connect-file">Connect folder</button>
+        </div>
+        <p class="hint">Everything — channels, topic graph, settings and the video cache — lives in <b>data.json</b> next to index.html; the API key is read from the folder's <b>.env</b> (a line like <code>api="AIza…"</code>) and never written into data.json. Pick the folder once and every change is saved automatically.</p>
+        <p id="file-status" class="hint"></p>
+      </section>
+
+      <section>
+        <h3>Channels <span id="channels-meta" class="muted"></span></h3>
+        <p class="hint">Rows needing attention are highlighted. To fix one, paste the channel's <b>@handle</b>, its <b>UC… channel ID</b>, or its full URL, then press Set. Remove deletes the channel and its cached videos.</p>
+        <div id="channel-table"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Graph view (same data as the feed, rendered as the topic tree) -->
+  <div id="graph-view" class="hidden" data-theme="dark">
+    <div id="g-stage">
+      <svg xmlns="http://www.w3.org/2000/svg">
+        <g id="g-world">
+          <g id="g-edges"></g>
+          <g id="g-nodes"></g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="g-chrome" id="g-topleft">
+      <button id="g-back" title="Back to the feed">← lockin</button>
+      <button id="g-addNodeBtn" disabled title="Add subtopic to selected node">+</button>
+    </div>
+
+    <div class="g-chrome" id="g-topcenter">
+      <input id="g-search" type="text" placeholder="search topics &amp; channels…" autocomplete="off">
+    </div>
+
+    <div class="g-chrome" id="g-bottomleft">
+      <button id="g-themeBtn" title="Toggle theme">◐</button>
+      <span id="g-status"></span>
+    </div>
+
+    <div id="g-hint">
+      drag node · deforms &amp; springs back<br>
+      drag canvas · pan &nbsp; scroll · zoom<br>
+      double-click canvas · fit view
+    </div>
+
+    <div id="g-tooltip"></div>
+
+    <aside id="g-sidebar">
+      <div id="g-sbHead">
+        <div id="g-sbCrumb"></div>
+        <div id="g-sbTitle" title="Click to rename"></div>
+        <input id="g-sbTitleInput" type="text">
+        <div id="g-sbMeta"></div>
+      </div>
+      <div id="g-sbList"></div>
+      <div id="g-addChWrap">
+        <button id="g-addChBtn">+ add channel</button>
+        <div id="g-addChForm">
+          <input id="g-chInput" type="text" placeholder="@handle, channel URL, or UC… id" autocomplete="off">
+          <div class="frow">
+            <span id="g-addChStatus"></span>
+            <button id="g-chCancel">cancel</button>
+            <button id="g-chSave">add</button>
+          </div>
+        </div>
+      </div>
+      <div id="g-sbFoot">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button id="g-delModeBtn" title="Remove channels">−</button>
+          <span id="g-delHint">click × twice to remove</span>
+        </div>
+        <button id="g-closeSb">close</button>
+      </div>
+    </aside>
+
+    <div id="g-modalScrim">
+      <div id="g-modal">
+        <h3>New subtopic</h3>
+        <div class="m-sub" id="g-modalParent"></div>
+        <label for="g-mName">Subtopic name</label>
+        <input id="g-mName" type="text" autocomplete="off">
+        <label for="g-mWeight">Weight — distance from parent</label>
+        <input id="g-mWeight" type="number" value="1" min="0.3" max="3" step="0.1">
+        <div class="m-actions">
+          <button id="g-mCancel">cancel</button>
+          <button id="g-mCreate" class="primary">create node</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="g-toast"></div>
+  </div>
+
+  <script src="channels.js"></script>
+  <script src="tree-seed.js"></script>
+  <script src="store.js"></script>
+  <script src="api.js"></script>
+  <script src="resolve.js"></script>
+  <script src="db.js"></script>
+  <script src="sync.js"></script>
+  <script src="tree.js"></script>
+  <script src="filesync.js"></script>
+  <script src="graph.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

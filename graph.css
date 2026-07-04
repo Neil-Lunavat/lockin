@@ -1,0 +1,273 @@
+/* Graph view — scoped under #graph-view so it can't leak into the feed UI.
+   Keeps its own palette (light/dark via data-theme on #graph-view). */
+#graph-view {
+  --bg: #FAFAF7;
+  --ink: #171A20;
+  --muted: #8A9099;
+  --line: rgba(23, 26, 32, .14);
+  --line-soft: rgba(23, 26, 32, .07);
+  --panel: rgba(255, 255, 255, .86);
+  --panel-solid: #FFFFFF;
+  --accent: #1F5EFF;
+  --accent-soft: rgba(31, 94, 255, .09);
+  --danger: #D64545;
+  --shadow: 0 10px 40px -12px rgba(23, 26, 32, .18);
+  --edge: rgba(23, 26, 32, .22);
+  --node-fill: #FAFAF7;
+
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Fira Code', monospace;
+  font-size: 13px;
+}
+#graph-view[data-theme="dark"] {
+  --bg: #0B0D11;
+  --ink: #E9EBEF;
+  --muted: #6C7380;
+  --line: rgba(233, 235, 239, .15);
+  --line-soft: rgba(233, 235, 239, .07);
+  --panel: rgba(17, 20, 26, .88);
+  --panel-solid: #12151B;
+  --accent: #4A83FF;
+  --accent-soft: rgba(74, 131, 255, .13);
+  --danger: #E55E5E;
+  --shadow: 0 10px 40px -10px rgba(0, 0, 0, .6);
+  --edge: rgba(233, 235, 239, .20);
+  --node-fill: #0B0D11;
+}
+#graph-view ::selection { background: var(--accent-soft); }
+body.graph-open { overflow: hidden; }
+
+/* ---------- canvas ---------- */
+#g-stage { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+#g-stage.panning { cursor: grabbing; }
+#g-stage svg { width: 100%; height: 100%; display: block; }
+#graph-view .edge { stroke: var(--edge); stroke-width: 1; transition: opacity .3s; }
+#graph-view .node { cursor: pointer; }
+#graph-view .node circle.body {
+  fill: var(--node-fill);
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  transition: stroke .25s, fill .25s;
+}
+#graph-view .node.hovered circle.body { stroke: var(--accent); }
+#graph-view .node.selected circle.body { stroke: var(--accent); stroke-width: 1.75; }
+#graph-view .node circle.halo {
+  fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0;
+  pointer-events: none;
+}
+#graph-view .node.selected circle.halo { opacity: .85; animation: g-pulse 2.4s ease-in-out infinite; }
+@keyframes g-pulse {
+  0%, 100% { stroke-opacity: .85; transform: scale(1); }
+  50% { stroke-opacity: .25; transform: scale(1.28); }
+}
+#graph-view .node text {
+  fill: var(--ink);
+  pointer-events: none;
+  user-select: none;
+  transition: fill .25s, opacity .3s;
+}
+#graph-view .node text.lbl-major { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 16px; }
+#graph-view .node text.lbl-minor { font-family: 'Fira Code', monospace; font-size: 10px; letter-spacing: -.01em; }
+#graph-view .node text.count { font-family: 'Fira Code', monospace; font-size: 8.5px; fill: var(--muted); }
+#graph-view .dimmed { opacity: .14; }
+#graph-view .searchhit circle.body { stroke: var(--accent) !important; stroke-width: 1.75; }
+
+/* ---------- chrome ---------- */
+#graph-view .g-chrome { position: absolute; z-index: 20; display: flex; gap: 8px; align-items: center; }
+#graph-view button {
+  font-family: 'Fira Code', monospace; font-size: 12px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 11px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: border-color .18s, color .18s, background .18s, transform .06s, opacity .2s;
+}
+#graph-view button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--panel); }
+#graph-view button:active:not(:disabled) { transform: scale(.96); }
+#graph-view button:disabled { opacity: .32; cursor: not-allowed; }
+#graph-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+#g-topleft { top: 16px; left: 16px; }
+#g-back { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 15px; padding: 6px 13px 7px; }
+#g-addNodeBtn { font-size: 16px; line-height: 1; padding: 6px 12px 8px; font-weight: 300; }
+
+#g-topcenter { top: 16px; left: 50%; transform: translateX(-50%); }
+#g-search {
+  font-family: 'Fira Code', monospace; font-size: 12px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  width: 230px;
+  backdrop-filter: blur(12px);
+  transition: border-color .18s, width .25s ease;
+}
+#g-search::placeholder { color: var(--muted); }
+#g-search:focus { outline: none; border-color: var(--accent); width: 290px; }
+
+#g-bottomleft { bottom: 16px; left: 16px; }
+#g-status { font-size: 10px; color: var(--muted); padding-left: 4px; }
+
+#g-hint {
+  position: absolute; bottom: 16px; right: 16px; z-index: 5;
+  font-size: 10px; color: var(--muted); text-align: right; line-height: 1.7;
+  pointer-events: none; transition: opacity .4s;
+}
+#graph-view.sb-open #g-hint { opacity: 0; }
+
+/* ---------- tooltip ---------- */
+#g-tooltip {
+  position: fixed; z-index: 130; pointer-events: none;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 7px;
+  padding: 6px 10px; font-size: 10.5px; color: var(--ink);
+  backdrop-filter: blur(12px); box-shadow: var(--shadow);
+  opacity: 0; transition: opacity .12s; white-space: nowrap;
+}
+#g-tooltip .t-sub { color: var(--muted); }
+
+/* ---------- sidebar ---------- */
+#g-sidebar {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 330px; z-index: 25;
+  background: var(--panel);
+  backdrop-filter: blur(18px);
+  border-left: 1px solid var(--line);
+  transform: translateX(105%);
+  transition: transform .32s cubic-bezier(.22, 1, .3, 1);
+  display: flex; flex-direction: column;
+}
+#graph-view.sb-open #g-sidebar { transform: translateX(0); }
+#g-sbHead { padding: 22px 20px 14px; border-bottom: 1px solid var(--line-soft); }
+#g-sbCrumb { font-size: 9.5px; color: var(--muted); letter-spacing: .06em; margin-bottom: 6px; min-height: 12px; }
+#g-sbTitle {
+  font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1.1;
+  cursor: text; border-radius: 6px; padding: 2px 4px; margin-left: -4px;
+  transition: background .15s;
+}
+#g-sbTitle:hover { background: var(--accent-soft); }
+#g-sbTitleInput {
+  font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1.1;
+  width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--accent);
+  color: var(--ink); padding: 2px 0; display: none;
+}
+#g-sbTitleInput:focus { outline: none; }
+#g-sbMeta { font-size: 10px; color: var(--muted); margin-top: 8px; }
+
+#g-sbList { flex: 1; overflow-y: auto; padding: 10px 12px; }
+#g-sbList::-webkit-scrollbar { width: 4px; }
+#g-sbList::-webkit-scrollbar-thumb { background: var(--line); border-radius: 2px; }
+
+#graph-view .gch-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 8px; border-radius: 8px;
+  cursor: pointer;
+  transition: background .13s;
+  animation: g-rowIn .25s ease both;
+}
+@keyframes g-rowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+#graph-view .gch-row:hover { background: var(--accent-soft); }
+#graph-view .gch-row:hover .gch-name { color: var(--accent); }
+#graph-view .gch-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px;
+  transition: color .13s;
+}
+#graph-view .gch-row .unlinked { color: var(--muted); font-size: 9px; letter-spacing: .06em; flex-shrink: 0; }
+#graph-view .gch-actions { display: flex; gap: 4px; flex-shrink: 0; }
+#graph-view .gch-btn {
+  padding: 4px 8px; font-size: 11px; border-radius: 6px;
+  background: transparent; border: 1px solid transparent; color: var(--muted);
+  backdrop-filter: none;
+}
+#graph-view .gch-btn:hover { color: var(--accent); border-color: var(--line); background: transparent; }
+#graph-view .gch-btn.del { color: var(--danger); }
+#graph-view .gch-btn.del:hover { color: var(--danger); border-color: var(--danger); }
+#graph-view .gch-btn.confirm { color: var(--panel-solid); background: var(--danger); border-color: var(--danger); }
+#graph-view .gch-btn.confirm:hover { color: #fff; }
+
+#graph-view .sub-row {
+  display: flex; align-items: center; gap: 8px; padding: 8px;
+  font-size: 11px; color: var(--muted); cursor: pointer; border-radius: 8px;
+}
+#graph-view .sub-row:hover { background: var(--accent-soft); color: var(--accent); }
+#graph-view .sub-row .dot { width: 5px; height: 5px; border-radius: 50%; border: 1px solid currentColor; flex-shrink: 0; }
+#graph-view .sect-label {
+  font-size: 9px; letter-spacing: .14em; color: var(--muted);
+  text-transform: uppercase; padding: 14px 8px 6px;
+}
+#g-sbEmpty {
+  padding: 26px 8px; text-align: center; color: var(--muted); font-size: 11px; line-height: 1.8;
+}
+
+/* add channel form */
+#g-addChWrap { padding: 10px 12px; border-top: 1px solid var(--line-soft); }
+#g-addChBtn { width: 100%; text-align: left; color: var(--muted); background: transparent; border: 1px dashed var(--line); }
+#g-addChBtn:hover { color: var(--accent); border-color: var(--accent); border-style: dashed; background: transparent; }
+#g-addChForm { display: none; flex-direction: column; gap: 6px; }
+#g-addChForm.open { display: flex; }
+#g-addChForm input {
+  font-family: 'Fira Code', monospace; font-size: 11.5px; color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 10px;
+}
+#g-addChForm input:focus { outline: none; border-color: var(--accent); }
+#g-addChForm .frow { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+#g-addChStatus { font-size: 9.5px; color: var(--muted); margin-right: auto; line-height: 1.5; }
+
+#g-sbFoot {
+  padding: 10px 12px 14px; border-top: 1px solid var(--line-soft);
+  display: flex; justify-content: space-between; align-items: center;
+}
+#g-delModeBtn { font-size: 15px; line-height: 1; padding: 4px 11px 6px; }
+#g-delModeBtn.active { border-color: var(--danger); color: var(--danger); background: transparent; }
+#g-closeSb { color: var(--muted); background: transparent; border-color: transparent; }
+#g-closeSb:hover { color: var(--ink); border-color: var(--line); background: transparent; }
+#g-delHint { font-size: 9.5px; color: var(--danger); opacity: 0; transition: opacity .2s; }
+#g-delHint.show { opacity: 1; }
+
+/* ---------- modal ---------- */
+#g-modalScrim {
+  position: absolute; inset: 0; z-index: 140; background: rgba(0, 0, 0, .28);
+  opacity: 0; pointer-events: none; transition: opacity .22s;
+  display: flex; align-items: center; justify-content: center;
+}
+#g-modalScrim.open { opacity: 1; pointer-events: auto; }
+#g-modal {
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px;
+  width: 320px; padding: 22px; box-shadow: var(--shadow);
+  transform: translateY(10px) scale(.98); transition: transform .22s cubic-bezier(.22, 1, .3, 1);
+}
+#g-modalScrim.open #g-modal { transform: none; }
+#g-modal h3 { font-family: 'Instrument Serif', serif; font-size: 21px; font-weight: 400; margin: 0 0 4px; }
+#g-modal .m-sub { font-size: 10.5px; color: var(--muted); margin-bottom: 16px; }
+#g-modal label { display: block; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 12px 0 5px; }
+#g-modal input {
+  width: 100%; font-family: 'Fira Code', monospace; font-size: 12.5px; color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 9px 11px;
+  box-sizing: border-box;
+}
+#g-modal input:focus { outline: none; border-color: var(--accent); }
+#g-modal .m-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+#g-modal .primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+#g-modal .primary:hover { color: #fff; filter: brightness(1.1); }
+
+/* toast */
+#g-toast {
+  position: absolute; top: 64px; left: 50%; transform: translateX(-50%) translateY(-8px);
+  z-index: 150; background: var(--panel-solid); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 14px; font-size: 11px; box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+}
+#g-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 560px) {
+  #g-sidebar { width: 100%; }
+  #g-search { width: 150px; }
+}
